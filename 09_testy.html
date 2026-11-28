@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>09. Тестирование — ГемоЛогика</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <nav>
+    <a href="index.html">← На главную</a>
+  </nav>
+
+  <h1>09. Тестирование</h1>
+
+  <h2>10 тест-кейсов по функции «Создание срочного запроса» (глава 05)</h2>
+  <p>Использованы классы эквивалентности и граничные значения для полей <code>quantity</code>, <code>blood_group</code>, <code>urgency</code>, <code>component_type</code>.</p>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Что проверяем</th><th>Входные данные</th><th>Ожидаемый результат</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>TC-01</td><td>Граница quantity = 1 (минимум)</td><td>quantity = 1, валидные остальные</td><td>Запрос создан, статус «создан»</td></tr>
+      <tr><td>TC-02</td><td>Граница quantity = 10 (максимум)</td><td>quantity = 10</td><td>Запрос создан</td></tr>
+      <tr><td>TC-03</td><td>quantity = 0 (ниже границы)</td><td>quantity = 0</td><td>Ошибка «Превышено допустимое количество (максимум 10)»</td></tr>
+      <tr><td>TC-04</td><td>quantity = 11 (выше границы)</td><td>quantity = 11</td><td>Ошибка «Превышено допустимое количество (максимум 10)»</td></tr>
+      <tr><td>TC-05</td><td>Невалидная группа крови</td><td>blood_group = "C+"</td><td>Ошибка «Указана несовместимая группа крови»</td></tr>
+      <tr><td>TC-06</td><td>Срочный запрос днём</td><td>urgency = «срочный», 12:00</td><td>Запрос в очереди диспетчера с приоритетом</td></tr>
+      <tr><td>TC-07</td><td>Срочный запрос ночью (BR-04)</td><td>urgency = «срочный», 02:00</td><td>Автоэскалация дежурному диспетчеру + уведомление</td></tr>
+      <tr><td>TC-08</td><td>Плановый запрос</td><td>urgency = «плановый»</td><td>Запрос в общей очереди, без эскалации</td></tr>
+      <tr><td>TC-09</td><td>Каждый тип компонента</td><td>component_type = эритроциты / плазма / тромбоциты</td><td>Все три запроса созданы успешно</td></tr>
+      <tr><td>TC-10</td><td>Пустое обязательное поле hospital_id</td><td>hospital_id = пусто</td><td>Ошибка «Заполните обязательное поле: Больница»</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Виды тестирования</h2>
+  <table>
+    <thead>
+      <tr><th>Вид</th><th>Что проверяет</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Модульное</td><td>Логика RequestService, CompatibilityService, валидация полей</td></tr>
+      <tr><td>Интеграционное</td><td>Взаимодействие сервисов через API Gateway и RabbitMQ</td></tr>
+      <tr><td>E2E (end-to-end)</td><td>Полный сценарий: создание запроса → резерв → доставка → подтверждение</td></tr>
+      <tr><td>Нагрузочное</td><td>500 одновременных пользователей, время отклика ≤ 2 с (NFR-01)</td></tr>
+      <tr><td>Безопасность</td><td>OWASP Top 10, проверка доступа к ПДн (NFR-04)</td></tr>
+      <tr><td>UAT (приёмочное)</td><td>Пилотные больницы и СПК проверяют сценарии на реальных данных</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Тестовые окружения</h2>
+  <table>
+    <thead>
+      <tr><th>Окружение</th><th>Назначение</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>dev</td><td>Разработка, быстрые модульные тесты</td></tr>
+      <tr><td>staging</td><td>Интеграционные и E2E-тесты на анонимизированных данных</td></tr>
+      <tr><td>prod-like</td><td>Нагрузочное тестирование, близкое к боевой конфигурации</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Критерии готовности к выпуску (DoD / exit criteria)</h2>
+  <ul>
+    <li>Все 10 тест-кейсов (TC-01…TC-10) пройдены.</li>
+    <li>0 критичных и 0 блокирующих багов открыто.</li>
+    <li>Нагрузочный тест: 500 одновременных пользователей, отклик ≤ 2 с (NFR-01).</li>
+    <li>Доступность в staging ≥ 99,5% за 72 часа прогона (NFR-02).</li>
+    <li>Проверка ПДн: доступ к <code>Donor.full_name</code> и <code>Donor.phone</code> журналируется (NFR-04).</li>
+    <li>UAT подписан представителями пилотных больниц и СПК.</li>
+  </ul>
+</body>
+</html>
