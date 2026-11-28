@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>07. Архитектура — ГемоЛогика</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true });</script>
+</head>
+<body>
+  <nav>
+    <a href="index.html">← На главную</a>
+  </nav>
+
+  <h1>07. Архитектура</h1>
+
+  <h2>Компоненты системы и схема связей</h2>
+  <pre class="mermaid">
+flowchart LR
+    U1[Врач-трансфузиолог] --> WEB[Web-клиент SPA]
+    U2[Оператор СПК] --> WEB
+    U3[Диспетчер] --> WEB
+    U4[Курьер] --> WEB
+
+    WEB --> GW[API Gateway]
+
+    GW --> RS[RequestService]
+    GW --> IS[InventoryService]
+    GW --> CS[CompatibilityService]
+    GW --> DS[DeliveryService]
+    GW --> NS[NotificationService]
+
+    RS --> DB[(PostgreSQL)]
+    IS --> DB
+    CS --> DB
+    DS --> DB
+    NS --> DB
+
+    RS --> MQ[RabbitMQ]
+    IS --> MQ
+    DS --> MQ
+    MQ --> NS
+
+    CS --> LIS[Внешняя ЛИС: лаборатория]
+    NS --> SMS[SMS-шлюз]
+    DS --> MAP[Картография]
+  </pre>
+
+  <h2>Назначение компонентов</h2>
+  <table>
+    <thead>
+      <tr><th>Компонент</th><th>Назначение</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Web-клиент (SPA)</td><td>Интерфейс для всех ролей: создание запросов, очередь диспетчера, комплектация, доставка</td></tr>
+      <tr><td>API Gateway</td><td>Единая точка входа, аутентификация, маршрутизация запросов к сервисам</td></tr>
+      <tr><td>RequestService</td><td>Создание и ведение <code>TransfusionRequest</code>, статусы запросов</td></tr>
+      <tr><td>InventoryService</td><td>Учёт <code>BloodComponent</code>, резервирование, сроки годности</td></tr>
+      <tr><td>CompatibilityService</td><td>Проверка совместимости групп крови (BR-02)</td></tr>
+      <tr><td>DeliveryService</td><td>Создание <code>Delivery</code>, маршруты, статусы доставки</td></tr>
+      <tr><td>NotificationService</td><td>Оповещения: ночная эскалация (BR-04), предупреждения о сроках (BR-02)</td></tr>
+      <tr><td>RabbitMQ</td><td>Асинхронная очередь событий между сервисами</td></tr>
+      <tr><td>PostgreSQL</td><td>Основное реляционное хранилище (см. главу 06)</td></tr>
+      <tr><td>Внешняя ЛИС</td><td>Лабораторные анализы на инфекции (вне системы)</td></tr>
+      <tr><td>SMS-шлюз</td><td>Отправка SMS-уведомлений</td></tr>
+      <tr><td>Картография</td><td>Построение маршрута курьера</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Разбор отказов: что произойдёт при падении каждого внешнего компонента</h2>
+  <table>
+    <thead>
+      <tr><th>Компонент</th><th>Последствия</th><th>Реакция системы</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Внешняя ЛИС</td>
+        <td>Нет результатов анализов на инфекции для новых донаций</td>
+        <td>Компоненты новых донаций получают статус «ожидает ЛИС» и не резервируются до получения результата. Запросы на уже проверенные компоненты работают штатно.</td>
+      </tr>
+      <tr>
+        <td>SMS-шлюз</td>
+        <td>Не уходят SMS-уведомления</td>
+        <td>Fallback: push-уведомление и email. Срочные запросы не блокируются, событие ставится в очередь на повторную отправку.</td>
+      </tr>
+      <tr>
+        <td>Картография</td>
+        <td>Курьер не видит карту маршрута</td>
+        <td>Курьер видит адрес доставки текстом и может работать без карты. Доставка не блокируется.</td>
+      </tr>
+      <tr>
+        <td>RabbitMQ</td>
+        <td>Не доставляются асинхронные события (уведомления, смена статусов)</td>
+        <td>Сервисы работают в синхронном режиме с деградацией; уведомления копятся и отправляются после восстановления очереди.</td>
+      </tr>
+      <tr>
+        <td>PostgreSQL</td>
+        <td>Система полностью недоступна</td>
+        <td>Критический отказ. Включается резервный регламент (звонок в СПК), RTO — 1 час (см. главу 11).</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>
