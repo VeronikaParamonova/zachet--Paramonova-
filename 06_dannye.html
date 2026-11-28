@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>06. Данные — ГемоЛогика</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true });</script>
+</head>
+<body>
+  <nav>
+    <a href="index.html">← На главную</a>
+  </nav>
+
+  <h1>06. Данные</h1>
+
+  <h2>ER-модель (8 сущностей)</h2>
+  <pre class="mermaid">
+erDiagram
+    DONOR ||--o{ DONATION : "сдаёт"
+    DONATION ||--o{ BLOOD_COMPONENT : "порождает"
+    BLOOD_BANK ||--o{ DONATION : "принимает"
+    BLOOD_BANK ||--o{ BLOOD_COMPONENT : "хранит"
+    HOSPITAL ||--o{ TRANSFUSION_REQUEST : "создаёт"
+    TRANSFUSION_REQUEST ||--o{ REQUEST_ITEM : "содержит"
+    BLOOD_COMPONENT ||--o{ REQUEST_ITEM : "резервируется в"
+    TRANSFUSION_REQUEST ||--o{ DELIVERY : "обслуживается"
+
+    DONOR {
+        uuid donor_id PK
+        string full_name
+        string blood_group
+        string phone
+    }
+    DONATION {
+        uuid donation_id PK
+        uuid donor_id FK
+        uuid bloodbank_id FK
+        date donation_date
+        int volume_ml
+    }
+    BLOOD_COMPONENT {
+        uuid component_id PK
+        uuid donation_id FK
+        uuid bloodbank_id FK
+        string component_type
+        string blood_group
+        date expiry_date
+        string status
+    }
+    BLOOD_BANK {
+        uuid bloodbank_id PK
+        string name
+        string address
+    }
+    HOSPITAL {
+        uuid hospital_id PK
+        string name
+        string address
+    }
+    TRANSFUSION_REQUEST {
+        uuid request_id PK
+        uuid hospital_id FK
+        string urgency
+        string status
+        datetime created_at
+    }
+    REQUEST_ITEM {
+        uuid item_id PK
+        uuid request_id FK
+        uuid component_id FK
+        string blood_group
+        int quantity
+    }
+    DELIVERY {
+        uuid delivery_id PK
+        uuid request_id FK
+        uuid courier_id FK
+        string route
+        string status
+    }
+  </pre>
+
+  <h2>Описание сущностей и ключей</h2>
+  <table>
+    <thead>
+      <tr><th>Сущность</th><th>PK</th><th>FK</th><th>Назначение</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Donor</td><td>donor_id</td><td>—</td><td>Донор: ФИО, группа крови, контакт</td></tr>
+      <tr><td>Donation</td><td>donation_id</td><td>donor_id, bloodbank_id</td><td>Факт донации: дата, объём</td></tr>
+      <tr><td>BloodComponent</td><td>component_id</td><td>donation_id, bloodbank_id</td><td>Компонент крови: тип, группа, срок годности, статус</td></tr>
+      <tr><td>BloodBank</td><td>bloodbank_id</td><td>—</td><td>Станция переливания крови (СПК)</td></tr>
+      <tr><td>Hospital</td><td>hospital_id</td><td>—</td><td>Больница-получатель</td></tr>
+      <tr><td>TransfusionRequest</td><td>request_id</td><td>hospital_id</td><td>Запрос на переливание: срочность, статус</td></tr>
+      <tr><td>RequestItem</td><td>item_id</td><td>request_id, component_id</td><td>Строка запроса: группа, количество</td></tr>
+      <tr><td>Delivery</td><td>delivery_id</td><td>request_id, courier_id</td><td>Доставка: маршрут, статус</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Что хранится не в реляционной БД и почему</h2>
+  <ul>
+    <li><strong>Логи доступа к персональным данным (ПДн)</strong> — в append-only хранилище (например, Elasticsearch или файловые логи с WORM). Причина: логи нельзя изменять или удалять, нужен быстрый поиск по времени и пользователю, а реляционная БД допускает UPDATE/DELETE.</li>
+    <li><strong>Файлы сопроводительных документов (PDF, сканы)</strong> — в объектном хранилище (S3-совместимом). Причина: большие бинарные объекты неэффективно хранить в реляционных таблицах.</li>
+  </ul>
+
+  <h2>Где хранятся персональные данные</h2>
+  <table>
+    <thead>
+      <tr><th>ПДн</th><th>Где хранится</th><th>Меры защиты</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>ФИО донора</td><td>Таблица <code>Donor</code>, поле <code>full_name</code></td><td>Шифрование at-rest, доступ только по ролям (Оператор СПК, Администратор), журналирование каждого обращения (NFR-04)</td></tr>
+      <tr><td>Телефон донора</td><td>Таблица <code>Donor</code>, поле <code>phone</code></td><td>Шифрование at-rest, маскирование в интерфейсе, журналирование доступа</td></tr>
+      <tr><td>Данные пациента (косвенно — через запрос)</td><td>Таблица <code>TransfusionRequest</code> (без ФИО, только hospital_id и группа)</td><td>ФИО пациента в системе не хранится — только идентификатор больницы и медицинские параметры запроса</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>
