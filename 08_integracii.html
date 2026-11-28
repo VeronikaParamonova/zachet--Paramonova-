@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>08. Интеграции и API — ГемоЛогика</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <nav>
+    <a href="index.html">← На главную</a>
+  </nav>
+
+  <h1>08. Интеграции и API</h1>
+
+  <h2>Операции API</h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Метод</th><th>Путь</th><th>Что передаём</th><th>Что получаем</th><th>Ошибки</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>API-01</td>
+        <td>POST</td>
+        <td>/requests</td>
+        <td>hospital_id, component_type, blood_group, quantity, urgency, comment</td>
+        <td>request_id, статус «создан»</td>
+        <td>400 (невалидные поля), 409 (дубликат запроса)</td>
+      </tr>
+      <tr>
+        <td>API-02</td>
+        <td>GET</td>
+        <td>/requests/{id}</td>
+        <td>request_id в пути</td>
+        <td>статус запроса, история изменений</td>
+        <td>404 (запрос не найден)</td>
+      </tr>
+      <tr>
+        <td>API-03</td>
+        <td>POST</td>
+        <td>/components/reserve</td>
+        <td>component_id, request_id</td>
+        <td>подтверждение резерва, новый статус компонента</td>
+        <td>409 (нет в наличии / несовместимая группа / просрочен)</td>
+      </tr>
+      <tr>
+        <td>API-04</td>
+        <td>GET</td>
+        <td>/inventory?bank_id={id}</td>
+        <td>bank_id в query-параметре</td>
+        <td>список доступных BloodComponent с типом, группой и сроком годности</td>
+        <td>404 (СПК не найдена)</td>
+      </tr>
+      <tr>
+        <td>API-05</td>
+        <td>POST</td>
+        <td>/deliveries</td>
+        <td>request_id, courier_id</td>
+        <td>delivery_id, статус «назначена»</td>
+        <td>400 (курьер недоступен), 404 (запрос не найден)</td>
+      </tr>
+      <tr>
+        <td>API-06</td>
+        <td>PATCH</td>
+        <td>/deliveries/{id}/status</td>
+        <td>delivery_id в пути, новый статус</td>
+        <td>обновлённый статус доставки</td>
+        <td>404 (доставка не найдена), 409 (недопустимый переход статуса)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Внешняя интеграция: SMS-шлюз</h2>
+
+  <h3>Выбор: асинхронная интеграция</h3>
+  <p>Интеграция с SMS-шлюзом выбрана <strong>асинхронной</strong> через очередь сообщений RabbitMQ (см. главу 07).</p>
+
+  <h3>Почему асинхронная</h3>
+  <ul>
+    <li>Отправка SMS не должна блокировать срочный запрос на кровь (BR-01: закрытие за 40 минут). Если шлюз отвечает медленно, врач не должен ждать.</li>
+    <li>SMS-шлюз — внешний сервис, который периодически бывает недоступен. Асинхронная очередь позволяет повторять отправку без потери уведомления.</li>
+    <li>Событие «ночная эскалация» (BR-04) и «предупреждение о сроке» (BR-02) — не критичны к задержке в несколько секунд.</li>
+  </ul>
+
+  <h3>Что делает система при недоступности SMS-шлюза</h3>
+  <ol>
+    <li>Сообщение остаётся в очереди RabbitMQ и повторяется с экспоненциальной задержкой (retry).</li>
+    <li>Параллельно NotificationService отправляет <strong>fallback</strong>: push-уведомление в web-клиент и email.</li>
+    <li>Если шлюз недоступен более 15 минут, в мониторинге (глава 11) срабатывает алерт для дежурного инженера (P2).</li>
+    <li>Срочный запрос при этом <strong>не блокируется</strong> — диспетчер видит его в очереди web-клиента независимо от SMS.</li>
+  </ol>
+
+  <h3>Схема интеграции</h3>
+  <pre>
+NotificationService → RabbitMQ (queue: sms.out) → SMS-шлюз
+                              ↓ (при ошибке)
+                        retry + fallback (push / email)
+  </pre>
+</body>
+</html>
