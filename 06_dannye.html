@@ -96,6 +96,7 @@ erDiagram
       <tr><td>TransfusionRequest</td><td>request_id</td><td>hospital_id</td><td>Запрос на переливание: срочность, статус</td></tr>
       <tr><td>RequestItem</td><td>item_id</td><td>request_id, component_id</td><td>Строка запроса: группа, количество</td></tr>
       <tr><td>Delivery</td><td>delivery_id</td><td>request_id, courier_id</td><td>Доставка: маршрут, статус</td></tr>
+      <tr><td>DataDeletionRequest</td><td>deletion_id</td><td>donor_id</td><td>Запрос на удаление ПДн донора: дата запроса, статус (в работе / выполнено)</td></tr>
     </tbody>
   </table>
 
@@ -114,6 +115,7 @@ erDiagram
       <tr><td>ФИО донора</td><td>Таблица <code>Donor</code>, поле <code>full_name</code></td><td>Шифрование at-rest, доступ только по ролям (Оператор СПК, Администратор), журналирование каждого обращения (NFR-04)</td></tr>
       <tr><td>Телефон донора</td><td>Таблица <code>Donor</code>, поле <code>phone</code></td><td>Шифрование at-rest, маскирование в интерфейсе, журналирование доступа</td></tr>
       <tr><td>Данные пациента (косвенно — через запрос)</td><td>Таблица <code>TransfusionRequest</code> (без ФИО, только hospital_id и группа)</td><td>ФИО пациента в системе не хранится — только идентификатор больницы и медицинские параметры запроса</td></tr>
+      <tr><td>Запрос на удаление ПДн</td><td>Таблица <code>DataDeletionRequest</code></td><td>Удаление выполняется ≤ 30 дней с момента запроса; факт удаления журналируется</td></tr>
     </tbody>
   </table>
 </body>
