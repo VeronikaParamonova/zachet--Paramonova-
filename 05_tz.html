@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>05. Фрагмент ТЗ — ГемоЛогика</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .wireframe { border: 2px solid #333; padding: 16px; max-width: 420px; background: #fff; margin: 16px 0; }
+    .wireframe label { display: block; margin: 10px 0 4px; font-weight: bold; font-size: 0.9em; }
+    .wireframe input, .wireframe select, .wireframe textarea { width: 100%; padding: 6px; box-sizing: border-box; border: 1px solid #999; }
+    .wireframe button { margin-top: 14px; padding: 8px 16px; background: #900; color: #fff; border: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="index.html">← На главную</a>
+  </nav>
+
+  <h1>05. Фрагмент ТЗ: функция «Создание срочного запроса на переливание»</h1>
+
+  <h2>Назначение функции</h2>
+  <p>Функция позволяет врачу-трансфузиологу создать запрос на компонент крови из операционной или отделения. Срочный запрос попадает в очередь диспетчера с наивысшим приоритетом; ночью автоматически эскалируется дежурному диспетчеру (BR-04).</p>
+
+  <h2>Кто пользуется</h2>
+  <ul>
+    <li><strong>Врач-трансфузиолог</strong> — создаёт запрос.</li>
+    <li><strong>Диспетчер</strong> — получает запрос в очередь (см. главу 04).</li>
+  </ul>
+
+  <h2>Поля формы</h2>
+  <table>
+    <thead>
+      <tr><th>Поле</th><th>Тип</th><th>Обязательность</th><th>Ограничения</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>request_id</td><td>UUID</td><td>авто</td><td>генерируется системой</td></tr>
+      <tr><td>hospital_id</td><td>FK → Hospital</td><td>да</td><td>должен существовать в справочнике</td></tr>
+      <tr><td>component_type</td><td>enum</td><td>да</td><td>эритроциты / плазма / тромбоциты</td></tr>
+      <tr><td>blood_group</td><td>enum</td><td>да</td><td>O+, O−, A+, A−, B+, B−, AB+, AB−</td></tr>
+      <tr><td>quantity</td><td>int</td><td>да</td><td>от 1 до 10</td></tr>
+      <tr><td>urgency</td><td>enum</td><td>да</td><td>срочный / плановый</td></tr>
+      <tr><td>comment</td><td>text</td><td>нет</td><td>не более 500 символов</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Бизнес-правила</h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Правило</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>BR-01</td><td>Срочный запрос имеет приоритет в очереди диспетчера.</td></tr>
+      <tr><td>BR-02</td><td>Группа крови компонента должна быть совместима с группой пациента; несовместимая группа блокируется.</td></tr>
+      <tr><td>BR-03</td><td>Нельзя зарезервировать компонент с истёкшим сроком годности.</td></tr>
+      <tr><td>BR-04</td><td>Если запрос срочный и создан в ночное время (22:00–06:00), система назначает дежурного диспетчера и уведомляет его.</td></tr>
+      <tr><td>BR-05</td><td>Каждое действие с запросом журналируется (кто, когда, что изменил).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Ошибки и сообщения пользователю</h2>
+  <table>
+    <thead>
+      <tr><th>Ситуация</th><th>Текст сообщения</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Несовместимая группа</td><td>«Указана несовместимая группа крови. Проверьте данные пациента.»</td></tr>
+      <tr><td>Просроченный компонент</td><td>«Компонент с истёкшим сроком недоступен для резервирования.»</td></tr>
+      <tr><td>quantity &gt; 10</td><td>«Превышено допустимое количество (максимум 10).»</td></tr>
+      <tr><td>Пустое обязательное поле</td><td>«Заполните обязательное поле: [название].»</td></tr>
+      <tr><td>Сервер недоступен</td><td>«Система временно недоступна. Позвоните в СПК по резервному номеру.»</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Макет экрана (wireframe)</h2>
+  <div class="wireframe">
+    <h3 style="margin-top:0;">Создание запроса на переливание</h3>
+    <label>Больница</label>
+    <select><option>ГКБ №1</option><option>ГКБ №2</option></select>
+    <label>Тип компонента</label>
+    <select><option>эритроциты</option><option>плазма</option><option>тромбоциты</option></select>
+    <label>Группа крови</label>
+    <select><option>O+</option><option>O−</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option></select>
+    <label>Количество (1–10)</label>
+    <input type="number" min="1" max="10" value="1">
+    <label>Срочность</label>
+    <select><option>срочный</option><option>плановый</option></select>
+    <label>Комментарий (необязательно)</label>
+    <textarea rows="2" maxlength="500"></textarea>
+    <button type="button">Отправить срочный запрос</button>
+  </div>
+</body>
+</html>
