@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>13. Анализ изменения требований — ГемоЛогика</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <nav>
+    <a href="index.html">← На главную</a>
+  </nav>
+
+  <h1>13. Анализ изменения требований</h1>
+  <p><strong>Issue:</strong> <code>[изменение] CR-1</code> https://github.com/VeronikaParamonova/zachet--Paramonova-/issues/13.</p>
+  <p><strong>Версия:</strong> v1.0 → v1.1.</p>
+
+  <h2>CR-1. Закон: ПДн только в РФ, удаление по запросу за 30 дней, журналирование доступа</h2>
+  <p><strong>Решение:</strong> принять полностью.</p>
+  <p><strong>Почему:</strong> требование законодательное, откладывать нельзя; архитектура уже хранит ПДн только в PostgreSQL (глава 06), достаточно перенести хостинг в РФ и добавить процедуру удаления и журналирования.</p>
+
+  <h3>Затронутые главы (было / стало)</h3>
+  <table>
+    <thead>
+      <tr><th>Глава</th><th>Было</th><th>Стало</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>02. Требования</td><td>NFR-04: журналирование доступа к ПДн, логи ≥ 1 года</td><td>NFR-04 расширен: ПДн хранятся только в РФ; удаление по запросу ≤ 30 дней; журналирование доступа (кто, когда, что)</td></tr>
+      <tr><td>06. Данные</td><td>ПДн донора в <code>Donor.full_name</code>, <code>Donor.phone</code>, шифрование at-rest</td><td>Добавлена сущность <code>DataDeletionRequest</code> (PK deletion_id, FK donor_id, дата запроса, статус); процедура удаления ПДн за 30 дней; хранение только на серверах в РФ</td></tr>
+      <tr><td>07. Архитектура</td><td>PostgreSQL без указания региона</td><td>PostgreSQL и резервные копии — только в РФ; добавлен сервис <code>AuditService</code></td></tr>
+      <tr><td>11. Эксплуатация</td><td>RPO 15 мин, RTO 1 ч</td><td>Добавлен мониторинг: удаление ПДн ≤ 30 дней (алерт при просрочке); журнал доступа к ПДн — ежедневная проверка</td></tr>
+      <tr><td>12. Трассировка</td><td>NFR-04 в строке US-08</td><td>NFR-04 в строках US-01, US-08; добавлена ссылка на <code>DataDeletionRequest</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Влияние на сроки, риски и запуск</h3>
+  <ul>
+    <li><strong>Сроки:</strong> +2 недели (перенос хостинга в РФ, разработка AuditService и процедуры удаления).</li>
+    <li><strong>Риски:</strong> R-06 — задержка удаления ПДн из резервных копий (нужен регламент ротации бэкапов).</li>
+    <li><strong>Запуск:</strong> ОПЭ не сдвигается, но критерий go дополнен: «удаление ПДн по запросу ≤ 30 дней подтверждено тестом».</li>
+  </ul>
+</body>
+</html>
