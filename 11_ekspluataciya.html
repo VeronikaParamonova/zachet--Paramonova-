@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>11. Эксплуатация — ГемоЛогика</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <nav>
+    <a href="index.html">← На главную</a>
+  </nav>
+
+  <h1>11. Эксплуатация</h1>
+
+  <h2>SLA (соглашение об уровне сервиса)</h2>
+  <p><strong>Что считается недоступностью:</strong> API не отвечает на health-check 5 минут подряд, либо доля ошибок 5xx превышает 5% за 5-минутное окно.</p>
+  <table>
+    <thead>
+      <tr><th>Показатель</th><th>Цель</th><th>Допустимый простой</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Доступность API</td><td>99,5%</td><td>≤ 3 ч 36 мин в месяц (NFR-02)</td></tr>
+      <tr><td>Время отклика API (95-й перцентиль)</td><td>≤ 2 с</td><td>— (NFR-01)</td></tr>
+      <tr><td>Обработка срочного запроса до назначения СПК</td><td>≤ 5 мин</td><td>— (NFR-03)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>OLA / UC (внутренние соглашения)</h2>
+  <table>
+    <thead>
+      <tr><th>Компонент</th><th>Целевой уровень</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>RequestService, InventoryService, DeliveryService</td><td>99,7%</td></tr>
+      <tr><td>CompatibilityService</td><td>99,9% (критичен для безопасности)</td></tr>
+      <tr><td>NotificationService (SMS, push)</td><td>99,0% (деградация допустима, есть fallback — см. главу 08)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>RPO и RTO</h2>
+  <table>
+    <thead>
+      <tr><th>Показатель</th><th>Значение</th><th>Как обеспечивается</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>RPO (точка восстановления)</td><td>15 минут</td><td>Репликация PostgreSQL, WAL-архивирование каждые 15 минут</td></tr>
+      <tr><td>RTO (время восстановления)</td><td>1 час</td><td>Резервная копия + автоматический failover на реплику</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Линии поддержки</h2>
+  <table>
+    <thead>
+      <tr><th>Линия</th><th>Кто</th><th>Что решает</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>L1</td><td>Дежурный диспетчер</td><td>Типовые вопросы, проверка статусов запросов, эскалация</td></tr>
+      <tr><td>L2</td><td>Инженер поддержки</td><td>Ошибки API, проблемы с доступом, сбои интеграций</td></tr>
+      <tr><td>L3</td><td>Разработчик</td><td>Баги в коде, восстановление после критичных отказов</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Приоритеты инцидентов</h2>
+  <table>
+    <thead>
+      <tr><th>Приоритет</th><th>Описание</th><th>Реакция</th><th>Решение</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>P1</td><td>Нет возможности закрыть срочный запрос (кровь не доставляется)</td><td>15 минут</td><td>2 часа</td></tr>
+      <tr><td>P2</td><td>Сбой доставки, недоступность SMS-шлюза &gt; 15 мин</td><td>1 час</td><td>8 часов</td></tr>
+      <tr><td>P3</td><td>Плановые запросы, отчёты, косметические ошибки</td><td>1 рабочий день</td><td>5 рабочих дней</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Дежурства</h2>
+  <ul>
+    <li><strong>24/7</strong> для P1: ночные смены дежурного диспетчера (см. BR-04) + on-call инженер L2.</li>
+    <li>Дневные смены L1/L2 — по будням 08:00–20:00.</li>
+    <li>L3 — on-call по графику, вызов только при P1.</li>
+  </ul>
+
+  <h2>Мониторинг</h2>
+  <table>
+    <thead>
+      <tr><th>Что мониторим</th><th>Инструмент</th><th>Алерт</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Очередь срочных запросов</td><td>Grafana</td><td>Запрос в очереди &gt; 5 мин → P1</td></tr>
+      <tr><td>Время отклика API (95-й перцентиль)</td><td>Grafana + Prometheus</td><td>&gt; 2 с → P2</td></tr>
+      <tr><td>Доступность сервисов</td><td>Health-check + Prometheus</td><td>5 мин недоступности → P1</td></tr>
+      <tr><td>Сроки годности компонентов</td><td>Ежедневный отчёт (US-06)</td><td>Компонент истекает за 24 ч → уведомление оператору СПК</td></tr>
+      <tr><td>Ошибки SMS-шлюза</td><td>RabbitMQ + Grafana</td><td>&gt; 15 мин недоступности → P2</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>
